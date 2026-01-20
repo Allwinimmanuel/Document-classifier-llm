@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document Classification & Routing System</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .header {
+        text-align: center;
+        color: white;
+        margin-bottom: 30px;
+      }
+
+      .header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      @media (max-width: 768px) {
+        .main-content {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+
+      .upload-section {
+        grid-column: span 2;
+      }
+
+      @media (max-width: 768px) {
+        .upload-section {
+          grid-column: span 1;
+        }
+      }
+
+      .upload-area {
+        border: 3px dashed #667eea;
+        border-radius: 10px;
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+      }
+
+      .upload-area:hover {
+        border-color: #764ba2;
+        background: #f8f9ff;
+      }
+
+      .upload-area.dragover {
+        border-color: #764ba2;
+        background: #f0f1ff;
+      }
+
+      .upload-icon {
+        font-size: 3rem;
+        color: #667eea;
+        margin-bottom: 15px;
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      .btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: transform 0.2s;
+        margin-top: 15px;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .results-section {
+        display: none;
+        margin-top: 20px;
+      }
+
+      .results-section.active {
+        display: block;
+      }
+
+      .result-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+      }
+
+      .result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+      }
+
+      .result-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #333;
+      }
+
+      .badge {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      .badge-high {
+        background: #d4edda;
+        color: #155724;
+      }
+
+      .badge-medium {
+        background: #fff3cd;
+        color: #856404;
+      }
+
+      .badge-low {
+        background: #f8d7da;
+        color: #721c24;
+      }
+
+      .confidence-meter {
+        width: 100%;
+        height: 30px;
+        background: #e0e0e0;
+        border-radius: 15px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+
+      .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        transition: width 0.5s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+        margin-top: 15px;
+      }
+
+      .info-item {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .info-label {
+        font-size: 0.85rem;
+        color: #666;
+        margin-bottom: 5px;
+      }
+
+      .info-value {
+        font-size: 1rem;
+        color: #333;
+        font-weight: 600;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        padding: 20px;
+      }
+
+      .loading.active {
+        display: block;
+      }
+
+      .spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 15px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 15px;
+        border-radius: 5px;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .error-message.active {
+        display: block;
+      }
+
+      .text-input-section {
+        margin-top: 20px;
+      }
+
+      .text-input {
+        width: 100%;
+        min-height: 150px;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 5px;
+        font-size: 1rem;
+        resize: vertical;
+      }
+
+      .text-input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .tab-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .tab-btn {
+        padding: 10px 20px;
+        background: #f8f9fa;
+        border: 2px solid #e0e0e0;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .tab-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-color: #667eea;
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>📄 Document Classification & Routing System</h1>
+        <p>
+          AI-powered document processing for efficient back-office operations
+        </p>
+      </div>
+
+      <div class="main-content">
+        <div class="card upload-section">
+          <div class="tab-buttons">
+            <button class="tab-btn active" onclick="switchTab('upload')">
+              Upload Document
+            </button>
+            <button class="tab-btn" onclick="switchTab('text')">
+              Enter Text
+            </button>
+          </div>
+
+          <div id="upload-tab" class="tab-content active">
+            <div class="upload-area" id="uploadArea">
+              <div class="upload-icon">📤</div>
+              <h3>Drag & Drop your document here</h3>
+              <p style="margin: 10px 0; color: #666">or</p>
+              <input
+                type="file"
+                id="fileInput"
+                class="file-input"
+                accept=".pdf,.txt,.docx,.png,.jpg,.jpeg"
+              />
+              <button
+                class="btn"
+                onclick="document.getElementById('fileInput').click()"
+              >
+                Choose File
+              </button>
+              <p style="margin-top: 15px; color: #999; font-size: 0.9rem">
+                Supported formats: PDF, TXT, DOCX, PNG, JPG, JPEG (Max 10MB)
+              </p>
+            </div>
+          </div>
+
+          <div id="text-tab" class="tab-content">
+            <div class="text-input-section">
+              <textarea
+                id="textInput"
+                class="text-input"
+                placeholder="Paste your document text here..."
+              ></textarea>
+              <button class="btn" onclick="classifyText()">
+                Classify Text
+              </button>
+            </div>
+          </div>
+
+          <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing document...</p>
+          </div>
+
+          <div class="error-message" id="errorMessage"></div>
+
+          <div class="results-section" id="resultsSection">
+            <h3 style="margin-bottom: 20px; color: #333">
+              Classification Results
+            </h3>
+
+            <div class="result-card">
+              <div class="result-header">
+                <span class="result-title">Document Type</span>
+                <span class="badge" id="documentTypeBadge"></span>
+              </div>
+              <div
+                id="documentSummary"
+                style="color: #666; margin-top: 10px"
+              ></div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-header">
+                <span class="result-title">Confidence Score</span>
+                <span id="confidenceLevel"></span>
+              </div>
+              <div class="confidence-meter">
+                <div class="confidence-fill" id="confidenceFill">
+                  <span id="confidenceText">0%</span>
+                </div>
+              </div>
+              <div
+                id="confidenceRecommendation"
+                style="color: #666; margin-top: 10px"
+              ></div>
+            </div>
+
+            <div class="result-card">
+              <div class="result-header">
+                <span class="result-title">Routing Information</span>
+                <span class="badge" id="priorityBadge"></span>
+              </div>
+              <div class="info-grid">
+                <div class="info-item">
+                  <span class="info-label">Primary Department</span>
+                  <span class="info-value" id="primaryDept"></span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">SLA</span>
+                  <span class="info-value" id="slaHours"></span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Contact Email</span>
+                  <span class="info-value" id="contactEmail"></span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Manager</span>
+                  <span class="info-value" id="manager"></span>
+                </div>
+              </div>
+              <div
+                style="
+                  margin-top: 15px;
+                  padding-top: 15px;
+                  border-top: 1px solid #e0e0e0;
+                "
+              >
+                <span class="info-label">Routing Reason</span>
+                <p style="color: #666; margin-top: 5px" id="routingReason"></p>
+              </div>
+            </div>
+
+            <div class="result-card" id="entitiesCard">
+              <div class="result-header">
+                <span class="result-title">Extracted Information</span>
+              </div>
+              <div class="info-grid" id="entitiesGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // File upload handling
+      const uploadArea = document.getElementById("uploadArea");
+      const fileInput = document.getElementById("fileInput");
+      const loading = document.getElementById("loading");
+      const errorMessage = document.getElementById("errorMessage");
+      const resultsSection = document.getElementById("resultsSection");
+
+      // Drag and drop
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("dragover");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("dragover");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("dragover");
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          handleFile(files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          handleFile(e.target.files[0]);
+        }
+      });
+
+      function switchTab(tab) {
+        // Update tab buttons
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.remove("active");
+        });
+        event.target.classList.add("active");
+
+        // Update tab content
+        document.querySelectorAll(".tab-content").forEach((content) => {
+          content.classList.remove("active");
+        });
+
+        if (tab === "upload") {
+          document.getElementById("upload-tab").classList.add("active");
+        } else {
+          document.getElementById("text-tab").classList.add("active");
+        }
+
+        // Clear results
+        resultsSection.classList.remove("active");
+        errorMessage.classList.remove("active");
+      }
+
+      function handleFile(file) {
+        // Validate file size
+        if (file.size > 10 * 1024 * 1024) {
+          showError("File size exceeds 10MB limit");
+          return;
+        }
+
+        // Validate file type
+        const allowedTypes = [
+          "application/pdf",
+          "text/plain",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "image/png",
+          "image/jpeg",
+          "image/jpg",
+        ];
+        if (
+          !allowedTypes.includes(file.type) &&
+          !file.name.match(/\.(pdf|txt|docx|png|jpg|jpeg)$/i)
+        ) {
+          showError(
+            "Invalid file type. Please upload PDF, TXT, DOCX, PNG, JPG, or JPEG files."
+          );
+          return;
+        }
+
+        uploadFile(file);
+      }
+
+      function uploadFile(file) {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        // Show loading
+        loading.classList.add("active");
+        resultsSection.classList.remove("active");
+        errorMessage.classList.remove("active");
+
+        fetch("/upload", {
+          method: "POST",
+          body: formData,
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            loading.classList.remove("active");
+
+            if (data.success) {
+              displayResults(data);
+            } else {
+              showError(data.error || "An error occurred during processing");
+            }
+          })
+          .catch((error) => {
+            loading.classList.remove("active");
+            showError("Network error: " + error.message);
+          });
+      }
+
+      function classifyText() {
+        const text = document.getElementById("textInput").value.trim();
+
+        if (!text) {
+          showError("Please enter some text to classify");
+          return;
+        }
+
+        // Show loading
+        loading.classList.add("active");
+        resultsSection.classList.remove("active");
+        errorMessage.classList.remove("active");
+
+        fetch("/classify-text", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ text: text }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            loading.classList.remove("active");
+
+            if (data.success) {
+              displayResults(data);
+            } else {
+              showError(data.error || "An error occurred during processing");
+            }
+          })
+          .catch((error) => {
+            loading.classList.remove("active");
+            showError("Network error: " + error.message);
+          });
+      }
+
+      function displayResults(data) {
+        // Show results section
+        resultsSection.classList.add("active");
+
+        // Document type
+        const docType = data.classification.primary_category;
+        document.getElementById("documentTypeBadge").textContent = docType;
+        document.getElementById("documentTypeBadge").className =
+          "badge badge-high";
+
+        // Summary
+        if (data.classification.summary) {
+          document.getElementById("documentSummary").textContent =
+            data.classification.summary;
+        }
+
+        // Confidence score
+        const confidence = data.confidence_score.overall_score;
+        const confidencePercent = Math.round(confidence * 100);
+        document.getElementById("confidenceFill").style.width =
+          confidencePercent + "%";
+        document.getElementById("confidenceText").textContent =
+          confidencePercent + "%";
+        document.getElementById("confidenceLevel").textContent =
+          data.confidence_score.confidence_level;
+        document.getElementById("confidenceRecommendation").textContent =
+          data.confidence_score.recommendation;
+
+        // Apply confidence color
+        const confidenceBadge = document.getElementById("confidenceLevel");
+        if (confidence >= 0.7) {
+          confidenceBadge.className = "badge badge-high";
+        } else if (confidence >= 0.4) {
+          confidenceBadge.className = "badge badge-medium";
+        } else {
+          confidenceBadge.className = "badge badge-low";
+        }
+
+        // Routing information
+        const routing = data.routing;
+        document.getElementById("primaryDept").textContent =
+          routing.primary_department;
+        document.getElementById("slaHours").textContent =
+          routing.sla_hours + " hours";
+        document.getElementById("contactEmail").textContent =
+          routing.contact_details.email;
+        document.getElementById("manager").textContent =
+          routing.contact_details.manager;
+        document.getElementById("routingReason").textContent =
+          routing.routing_reason;
+
+        // Priority badge
+        const priorityBadge = document.getElementById("priorityBadge");
+        priorityBadge.textContent = routing.priority;
+        if (routing.priority === "CRITICAL" || routing.priority === "HIGH") {
+          priorityBadge.className = "badge badge-low";
+        } else if (routing.priority === "MEDIUM") {
+          priorityBadge.className = "badge badge-medium";
+        } else {
+          priorityBadge.className = "badge badge-high";
+        }
+
+        // Key entities
+        const entities = data.classification.key_entities;
+        const entitiesGrid = document.getElementById("entitiesGrid");
+        entitiesGrid.innerHTML = "";
+
+        if (entities && Object.keys(entities).length > 0) {
+          for (const [key, value] of Object.entries(entities)) {
+            if (value) {
+              const item = document.createElement("div");
+              item.className = "info-item";
+              item.innerHTML = `
+                            <span class="info-label">${
+                              key.replace("_", " ").charAt(0).toUpperCase() +
+                              key.slice(1).replace("_", " ")
+                            }</span>
+                            <span class="info-value">${value}</span>
+                        `;
+              entitiesGrid.appendChild(item);
+            }
+          }
+          document.getElementById("entitiesCard").style.display = "block";
+        } else {
+          document.getElementById("entitiesCard").style.display = "none";
+        }
+      }
+
+      function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.classList.add("active");
+        setTimeout(() => {
+          errorMessage.classList.remove("active");
+        }, 5000);
+      }
+    </script>
+  </body>
+</html>

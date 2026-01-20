@@ -1,0 +1,18 @@
+INVOICE
+
+Invoice Number: INV-2024-001
+Date: January 15, 2024
+
+Bill To:
+ABC Corporation
+123 Business Street
+New York, NY 10001
+
+Description: Consulting Services
+Quantity: 40 hours
+Rate: $150/hour
+Subtotal: $6,000
+Tax (8%): $480
+Total Due: $6,480
+
+Payment Due: February 15, 2024
